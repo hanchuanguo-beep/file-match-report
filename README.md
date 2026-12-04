@@ -8,4 +8,4 @@
 python3 duplicate_lens.py /path/to/backup
 ```
 
-独立实现，功能选题参考 [find-duplicates](https://github.com/twpayne/find-duplicates)。
+独立实现。
