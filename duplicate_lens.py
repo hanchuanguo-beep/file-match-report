@@ -1,4 +1,4 @@
-"""Duplicate Lens · 重复文件镜"""
+"""File Match Report · 文件查重报告"""
 
 import argparse
 from collections import defaultdict
@@ -57,7 +57,7 @@ def main():
     if args.json:
         print(json.dumps(groups, indent=2, ensure_ascii=True))
         return
-    print(f'重复文件镜 · {len(groups)} 组')
+    print(f'文件查重报告 · {len(groups)} 组')
     for group in groups:
         print(f'\n  {len(group["files"])} 个文件 · 每个 {group["bytes_per_file"]:,} 字节')
         for path in group['files']:
