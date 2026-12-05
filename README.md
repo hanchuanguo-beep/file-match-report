@@ -44,4 +44,4 @@ python3 -m unittest discover -s tests -v
 
 每次推送都会自动运行测试：Python 3.13 在 Linux 和 macOS 上，最低支持的 Python 3.9 在 macOS 上。
 
-独立实现。
+独立实现。以 [MIT 许可证](LICENSE) 开源。
