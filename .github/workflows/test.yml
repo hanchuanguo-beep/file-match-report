@@ -10,6 +10,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         python: ['3.9', '3.13']
+        exclude:
+          # 新版 Ubuntu 镜像已不提供 Python 3.9，最低版本在 macOS 上验证
+          - os: ubuntu-latest
+            python: '3.9'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
