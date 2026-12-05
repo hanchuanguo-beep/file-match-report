@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import sys
 
 
 def fail_walk(error):
@@ -21,14 +22,27 @@ def file_digest(path):
     return digest.hexdigest()
 
 
-def duplicate_groups(root):
+def duplicate_groups(root, skipped=None):
+    """按内容查重。读不了的文件记入 skipped 后跳过；同一文件的多个硬链接只算一次。"""
+    if skipped is None:
+        skipped = []
     by_size = defaultdict(list)
+    seen_inodes = set()
     for directory, _, files in os.walk(root, onerror=fail_walk):
         for filename in files:
             path = Path(directory) / filename
-            metadata = path.lstat()
-            if stat.S_ISREG(metadata.st_mode):
-                by_size[metadata.st_size].append(path)
+            try:
+                metadata = path.lstat()
+            except OSError as error:
+                skipped.append((path.relative_to(root).as_posix(), error.strerror or str(error)))
+                continue
+            if not stat.S_ISREG(metadata.st_mode):
+                continue
+            inode = (metadata.st_dev, metadata.st_ino)
+            if inode in seen_inodes:
+                continue
+            seen_inodes.add(inode)
+            by_size[metadata.st_size].append(path)
 
     groups = []
     for size, paths in by_size.items():
@@ -36,7 +50,12 @@ def duplicate_groups(root):
             continue
         by_digest = defaultdict(list)
         for path in paths:
-            by_digest[file_digest(path)].append(path.relative_to(root).as_posix())
+            try:
+                digest = file_digest(path)
+            except OSError as error:
+                skipped.append((path.relative_to(root).as_posix(), error.strerror or str(error)))
+                continue
+            by_digest[digest].append(path.relative_to(root).as_posix())
         for digest, matches in by_digest.items():
             if len(matches) > 1:
                 groups.append({'bytes_per_file': size, 'sha256': digest, 'files': sorted(matches)})
@@ -50,10 +69,13 @@ def main():
     args = parser.parse_args()
     if not args.directory.is_dir():
         parser.error('directory must be an existing directory')
+    skipped = []
     try:
-        groups = duplicate_groups(args.directory)
+        groups = duplicate_groups(args.directory, skipped)
     except OSError as error:
         parser.exit(1, f'File scan failed: {error}\n')
+    for path, reason in skipped:
+        print(f'跳过 {path!r}：{reason}', file=sys.stderr)
     if args.json:
         print(json.dumps(groups, indent=2, ensure_ascii=True))
         return
